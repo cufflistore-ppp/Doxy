@@ -12,6 +12,45 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+
+function compressImageFile(file, maxSide, quality) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) {
+      reject(new Error("Bukan file gambar"));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const img = new Image();
+      img.onload = function () {
+        const scale = Math.min(1, (maxSide || 800) / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality || 0.75));
+      };
+      img.onerror = function () { reject(new Error("Gagal baca gambar")); };
+      img.src = e.target.result;
+    };
+    reader.onerror = function () { reject(new Error("Gagal baca file")); };
+    reader.readAsDataURL(file);
+  });
+}
+
+function showImgPreview(dataUrl) {
+  const wrap = document.getElementById("editImgPreviewWrap");
+  const img = document.getElementById("editImgPreview");
+  if (!wrap || !img) return;
+  if (dataUrl) {
+    img.src = dataUrl;
+    wrap.style.display = "block";
+  } else {
+    img.src = "";
+    wrap.style.display = "none";
+  }
+}
+
 function getProdukList(cat) {
   const key = cat === "digital" ? PRODUK_DIGITAL_KEY : PRODUK_HOME_KEY;
   try {
@@ -63,11 +102,14 @@ function renderProdukAdmin() {
       const id = p.id;
       return `
       <div class="produk-admin-card">
-        <div>
-          <strong style="color:#2196f3;">${escapeHtml(p.judul || "-")}</strong><br>
-          <span style="font-size:13px;color:#90caf9;">Rp ${Number(p.harga || 0).toLocaleString("id-ID")}</span>
-          <span style="font-size:11px;margin-left:8px;padding:2px 6px;border-radius:4px;background:#1a2740;">${escapeHtml(p.status || "TERSEDIA")}</span>
-          <div style="font-size:12px;color:#888;margin-top:4px;">${escapeHtml(p.deskripsi || "")}</div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <img src="${escapeHtml(p.img || "logo-produk.jpg")}" alt="" style="width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid #1a2740;flex-shrink:0;" onerror="this.src='logo-produk.jpg'">
+          <div style="min-width:0;flex:1;">
+            <strong style="color:#2196f3;">${escapeHtml(p.judul || "-")}</strong><br>
+            <span style="font-size:13px;color:#90caf9;">Rp ${Number(p.harga || 0).toLocaleString("id-ID")}</span>
+            <span style="font-size:11px;margin-left:8px;padding:2px 6px;border-radius:4px;background:#1a2740;">${escapeHtml(p.status || "TERSEDIA")}</span>
+            <div style="font-size:12px;color:#888;margin-top:4px;">${escapeHtml(p.deskripsi || "")}</div>
+          </div>
         </div>
         <div class="produk-admin-actions">
           <button type="button" class="btn-edit" onclick="bukaEditProduk('${currentProdukCat}', ${id})"><i class="fa-solid fa-pen"></i> Edit</button>
@@ -91,6 +133,9 @@ function bukaEditProduk(cat, id) {
   document.getElementById("editLokasi").value = cat;
   document.getElementById("editDeskripsi").value = p.deskripsi || "";
   document.getElementById("editImg").value = p.img || "";
+  const fileInput = document.getElementById("editImgFile");
+  if (fileInput) fileInput.value = "";
+  showImgPreview(p.img && String(p.img).startsWith("data:") ? p.img : (p.img || ""));
   document.getElementById("formProdukEdit").classList.add("show");
   document.getElementById("formProdukEdit").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -103,7 +148,10 @@ function bukaTambahProduk() {
   document.getElementById("editStatus").value = "TERSEDIA";
   document.getElementById("editLokasi").value = currentProdukCat;
   document.getElementById("editDeskripsi").value = "";
-  document.getElementById("editImg").value = currentProdukCat === "digital" ? "logo.png" : "logo-produk.jpg";
+  document.getElementById("editImg").value = "";
+  const fileInput = document.getElementById("editImgFile");
+  if (fileInput) fileInput.value = "";
+  showImgPreview("");
   document.getElementById("formProdukEdit").classList.add("show");
 }
 
@@ -117,7 +165,8 @@ function simpanProduk() {
   const status = document.getElementById("editStatus").value || "TERSEDIA";
   const lokasi = document.getElementById("editLokasi").value || "home";
   const deskripsi = (document.getElementById("editDeskripsi").value || "").trim();
-  const img = (document.getElementById("editImg").value || "").trim() || (lokasi === "digital" ? "logo.png" : "logo-produk.jpg");
+  let img = (document.getElementById("editImg").value || "").trim();
+  if (!img) img = lokasi === "digital" ? "logo.png" : "logo-produk.jpg";
   const oldCat = document.getElementById("editProdukCat").value || currentProdukCat;
   const idRaw = document.getElementById("editProdukId").value;
 
@@ -208,6 +257,22 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btnSimpan) btnSimpan.addEventListener("click", simpanProduk);
   const btnBatal = document.getElementById("btnBatalProduk");
   if (btnBatal) btnBatal.addEventListener("click", tutupFormProduk);
+
+  const fileInput = document.getElementById("editImgFile");
+  if (fileInput) {
+    fileInput.addEventListener("change", async function () {
+      const file = this.files && this.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageFile(file, 800, 0.75);
+        document.getElementById("editImg").value = dataUrl;
+        showImgPreview(dataUrl);
+      } catch (e) {
+        alert("Gagal memuat gambar. Pilih file gambar lain.");
+        this.value = "";
+      }
+    });
+  }
 
   renderProdukAdmin();
 });

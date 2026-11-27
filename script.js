@@ -306,14 +306,15 @@ async function checkSiteMaintenance() {
   const overlay = document.createElement("div");
   overlay.id = "maintenanceOverlay";
   overlay.innerHTML = `
-    <div class="maint-card">
-      <div class="maint-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
-      <h2>Sedang Maintenance</h2>
-      <p>Website Doxy Joki sedang offline untuk pemeliharaan. Silakan coba lagi nanti atau hubungi admin.</p>
-      <a class="maint-wa" href="https://wa.me/6285190843300" target="_blank" rel="noopener">
-        <i class="fa-brands fa-whatsapp"></i> Hubungi Admin
-      </a>
-      <div class="maint-bar"><span></span></div>
+    <div class="maint-wrap">
+      <div class="maint-card">
+        <img class="maint-logo" src="logo.jpg" alt="Doxy Joki" onerror="this.src='logo-produk.jpg'">
+        <div class="maint-badge"><i class="fa-solid fa-shield-halved"></i></div>
+        <div class="maint-label">Maintenance</div>
+        <h2 class="maint-title">Doxy sedang<br>maintenance</h2>
+        <p class="maint-sub">Mohon maaf atas ketidaknyamanan anda</p>
+        <p class="maint-thanks">Terima kasih telah menunggu, kami akan segera online.</p>
+      </div>
     </div>
   `;
   document.body.appendChild(overlay);

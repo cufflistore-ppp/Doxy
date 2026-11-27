@@ -153,8 +153,13 @@
       </select>
       <label>Deskripsi</label>
       <textarea id="editDeskripsi" rows="2" placeholder="Deskripsi singkat"></textarea>
-      <label>URL / Nama Gambar (opsional)</label>
-      <input type="text" id="editImg" placeholder="logo-produk.jpg">
+      <label>Foto Produk (upload file)</label>
+      <input type="file" id="editImgFile" accept="image/*" style="margin-bottom:8px;">
+      <input type="hidden" id="editImg">
+      <div id="editImgPreviewWrap" style="display:none;margin-top:6px;">
+        <img id="editImgPreview" src="" alt="Preview" style="max-width:120px;max-height:120px;border-radius:8px;border:1px solid #1a2740;object-fit:cover;">
+      </div>
+      <p style="font-size:11px;color:#666;margin-top:4px;">Pilih file gambar dari HP/PC. Kosongkan jika pakai logo default.</p>
       <div class="form-actions">
         <button type="button" class="btn-buat" id="btnSimpanProduk"><i class="fa-solid fa-save"></i> Simpan</button>
         <button type="button" class="status-btn btn-delete" id="btnBatalProduk">Batal</button>

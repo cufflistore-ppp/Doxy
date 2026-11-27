@@ -933,93 +933,103 @@ html.in-iframe body {
   padding-bottom: 12px !important;
 }
 
-/* Maintenance overlay */
+
+/* Maintenance overlay - style mirip Roxy */
 #maintenanceOverlay {
   position: fixed;
   inset: 0;
   z-index: 99999;
-  background: rgba(5, 8, 16, 0.92);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 40%, rgba(30, 90, 50, 0.35), transparent 70%),
+    radial-gradient(ellipse 100% 100% at 50% 100%, rgba(10, 40, 25, 0.6), transparent 50%),
+    #0a120e;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
-  backdrop-filter: blur(6px);
 }
-.maint-card {
-  background: #10182a;
-  border: 1px solid #1a2740;
-  border-radius: 16px;
-  padding: 28px 22px;
-  max-width: 360px;
+.maint-wrap {
   width: 100%;
-  text-align: center;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
-  animation: maint-pop 0.45s ease;
+  max-width: 380px;
+  animation: maint-pop 0.5s ease;
 }
 @keyframes maint-pop {
-  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  from { opacity: 0; transform: translateY(20px) scale(0.95); }
   to { opacity: 1; transform: none; }
 }
-.maint-icon {
-  width: 64px;
-  height: 64px;
+.maint-card {
+  background: rgba(18, 40, 32, 0.85);
+  border: 1px solid rgba(100, 200, 120, 0.2);
+  border-radius: 20px;
+  padding: 32px 24px 28px;
+  text-align: center;
+  box-shadow:
+    0 0 40px rgba(80, 200, 100, 0.12),
+    0 20px 50px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+}
+.maint-logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  object-fit: cover;
   margin: 0 auto 14px;
+  display: block;
+  box-shadow: 0 0 20px rgba(100, 220, 120, 0.35);
+  border: 2px solid rgba(120, 220, 140, 0.35);
+}
+.maint-badge {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 10px;
   border-radius: 50%;
-  background: rgba(255, 82, 82, 0.15);
-  color: #ff5252;
+  background: rgba(100, 200, 120, 0.15);
+  color: #a5e6b0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
-  animation: maint-spin 3s linear infinite;
+  font-size: 18px;
 }
-@keyframes maint-spin {
-  0% { transform: rotate(0deg); }
-  15% { transform: rotate(-12deg); }
-  30% { transform: rotate(12deg); }
-  45% { transform: rotate(0deg); }
-  100% { transform: rotate(0deg); }
-}
-.maint-card h2 {
-  font-size: 20px;
+.maint-label {
+  font-size: 13px;
+  color: #8fbc9a;
   margin-bottom: 8px;
-  color: #fff;
+  letter-spacing: 0.3px;
 }
-.maint-card p {
-  color: #aaa;
+.maint-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.25;
+  margin: 0 0 14px;
+  letter-spacing: -0.3px;
+}
+.maint-sub {
+  color: #b0c8b8;
   font-size: 14px;
   line-height: 1.5;
-  margin-bottom: 16px;
+  margin: 0 0 10px;
+}
+.maint-thanks {
+  color: #9ae89a;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 20px;
+  font-weight: 500;
 }
 .maint-wa {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   background: #25d366;
-  color: #0a0e18;
-  padding: 12px 18px;
+  color: #0a120e;
+  padding: 12px 20px;
   border-radius: 24px;
   font-weight: 700;
   text-decoration: none;
   font-size: 14px;
+  box-shadow: 0 4px 16px rgba(37, 211, 102, 0.35);
 }
-.maint-bar {
-  margin-top: 18px;
-  height: 4px;
-  background: #1a2740;
-  border-radius: 4px;
-  overflow: hidden;
-}
-.maint-bar span {
-  display: block;
-  height: 100%;
-  width: 40%;
-  background: linear-gradient(90deg, #2196f3, #00e676, #2196f3);
-  background-size: 200% 100%;
-  animation: maint-load 1.4s linear infinite;
-  border-radius: 4px;
-}
-@keyframes maint-load {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(350%); }
+.maint-wa:hover {
+  filter: brightness(1.08);
 }
