@@ -932,3 +932,94 @@ html.in-iframe .music-fab {
 html.in-iframe body {
   padding-bottom: 12px !important;
 }
+
+/* Maintenance overlay */
+#maintenanceOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(5, 8, 16, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  backdrop-filter: blur(6px);
+}
+.maint-card {
+  background: #10182a;
+  border: 1px solid #1a2740;
+  border-radius: 16px;
+  padding: 28px 22px;
+  max-width: 360px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  animation: maint-pop 0.45s ease;
+}
+@keyframes maint-pop {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.maint-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: rgba(255, 82, 82, 0.15);
+  color: #ff5252;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  animation: maint-spin 3s linear infinite;
+}
+@keyframes maint-spin {
+  0% { transform: rotate(0deg); }
+  15% { transform: rotate(-12deg); }
+  30% { transform: rotate(12deg); }
+  45% { transform: rotate(0deg); }
+  100% { transform: rotate(0deg); }
+}
+.maint-card h2 {
+  font-size: 20px;
+  margin-bottom: 8px;
+  color: #fff;
+}
+.maint-card p {
+  color: #aaa;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+.maint-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #25d366;
+  color: #0a0e18;
+  padding: 12px 18px;
+  border-radius: 24px;
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 14px;
+}
+.maint-bar {
+  margin-top: 18px;
+  height: 4px;
+  background: #1a2740;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.maint-bar span {
+  display: block;
+  height: 100%;
+  width: 40%;
+  background: linear-gradient(90deg, #2196f3, #00e676, #2196f3);
+  background-size: 200% 100%;
+  animation: maint-load 1.4s linear infinite;
+  border-radius: 4px;
+}
+@keyframes maint-load {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}

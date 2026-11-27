@@ -237,7 +237,7 @@
       </button>
 
       <div class="status-box" id="statusBox">
-        ✅ <b>Konfirmasi Berhasil!</b><br>
+        <i class="fa-solid fa-check"></i> <b>Konfirmasi Berhasil!</b><br>
         Mengalihkan ke WhatsApp Admin...
       </div>
     </div>
@@ -431,12 +431,25 @@
           orders[idx] = { ...orders[idx], ...updateData };
           localStorage.setItem("voxyy_orders", JSON.stringify(orders));
         }
-        document.getElementById("statusBox").innerHTML = '✅ <b>Konfirmasi berhasil dikirim!</b><br>Pesanan dan bukti transfer masuk ke Antrian untuk diperiksa Admin.';
+        document.getElementById("statusBox").innerHTML = '<i class="fa-solid fa-check"></i> <b>Konfirmasi berhasil dikirim!</b><br>Membuka WhatsApp Admin...';
         document.getElementById("statusBox").classList.add("show");
         btn.innerHTML = '<i class="fa-solid fa-check"></i> Berhasil dikonfirmasi';
         setTimeout(() => {
-          window.location.href = `antrian.html?kode=${encodeURIComponent(order.kode)}`;
-        }, 900);
+          const adminWA = "6285190843300";
+          const totalText = order.total || formatRupiah(order.finalAmount || 0);
+          const pesan = encodeURIComponent(
+            `Halo Admin Doxy, saya sudah bayar:\n\n` +
+            `Kode Pesanan: ${order.kode}\n` +
+            `Produk: ${order.paket || "-"}\n` +
+            `Nama: ${order.nama || "-"}\n` +
+            `WA: ${order.wa || "-"}\n` +
+            `Total: ${totalText}\n\n` +
+            `Bukti transfer sudah diupload di website. Mohon verifikasi. Terima kasih!`
+          );
+          const waUrl = `https://wa.me/${adminWA}?text=${pesan}`;
+          if (window.top) window.top.location.href = waUrl;
+          else window.location.href = waUrl;
+        }, 1000);
       } catch (e) {
         console.error("Gagal menyimpan konfirmasi pembayaran:", e);
         btn.disabled = false;
@@ -448,5 +461,5 @@
     document.addEventListener("DOMContentLoaded", loadOrderData);
   </script>
   <script src="music.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>\n  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>\n  <script src="maintenance.js"></script>\n</body>
+</body>
 </html>

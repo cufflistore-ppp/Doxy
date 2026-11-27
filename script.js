@@ -182,12 +182,42 @@ async function buatPesanan() {
 
 // ========== LAPORAN ==========
 async function kirimLaporan() {
-  const noPesanan=document.getElementById("noPesanan")?.value.trim()||"-";
-  const judul=document.getElementById("judulLaporan")?.value.trim()||"-";
-  const deskripsi=document.getElementById("deskripsiLaporan")?.value.trim()||"-";
-  const message=`LAPORAN TRANSAKSI\\nNo. Pesanan: ${noPesanan}\\nJudul: ${judul}\\nDeskripsi: ${deskripsi}`;
-  window.open("https://wa.me/6285190843300?text="+encodeURIComponent(message),"_blank","noopener");
+  const noPesanan = document.getElementById("noPesanan")?.value || "-";
+  const judul = document.getElementById("judulLaporan")?.value || "-";
+  const deskripsi = document.getElementById("deskripsiLaporan")?.value || "-";
+  const fileInput = document.getElementById("fotoLaporan");
+
+  if (!judul || judul === "-" || !deskripsi || deskripsi === "-") {
+    if (typeof showSiteModal === "function") {
+      showSiteModal("Isi judul dan deskripsi laporan terlebih dahulu.", "warning");
+    } else {
+      alert("Isi judul dan deskripsi laporan terlebih dahulu.");
+    }
+    return;
+  }
+
+  const data = { noPesanan, judul, deskripsi };
+  const files = fileInput ? Array.from(fileInput.files).slice(0, 3) : [];
+
+  // Tetap coba kirim ke Telegram jika ada
+  if (typeof kirimLaporanKeTelegram === "function") {
+    try { await kirimLaporanKeTelegram(data, files); } catch (e) {}
+  }
+
+  // Langsung buka WhatsApp admin dengan isi laporan
+  const adminWA = "6285190843300";
+  const pesan =
+    `*LAPORAN TRANSAKSI - DOXY JOKI*\n\n` +
+    `Nomor Pesanan: ${noPesanan}\n` +
+    `Judul: ${judul}\n` +
+    `Deskripsi:\n${deskripsi}\n\n` +
+    (files.length ? `(Ada ${files.length} foto pendukung - kirim manual jika perlu)\n` : "") +
+    `Dikirim dari website Doxy Joki.`;
+  const url = `https://wa.me/${adminWA}?text=${encodeURIComponent(pesan)}`;
+  if (window.top) window.top.location.href = url;
+  else window.location.href = url;
 }
+
 // ========== Custom Animated Modal ==========
 function showSiteModal(message, type = "warning") {
   // Hapus modal lama jika ada
@@ -239,3 +269,57 @@ window.showSiteModal = showSiteModal;
 window.showNiceAlert = function(msg) {
   showSiteModal(msg, "warning");
 };
+
+
+/* ========== MAINTENANCE MODE ========== */
+const DOXY_ADMIN_WA = "6285190843300";
+
+async function checkSiteMaintenance() {
+  // Jangan kunci halaman admin
+  const path = (location.pathname || "").toLowerCase();
+  if (path.includes("admin.html")) return;
+
+  let offline = false;
+  try {
+    offline = localStorage.getItem("voxyy_maintenance") === "1";
+  } catch (e) {}
+
+  // Coba sinkron dari Firebase
+  try {
+    if (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length) {
+      const snap = await firebase.database().ref("settings/maintenance").once("value");
+      if (snap.exists()) {
+        offline = !!snap.val();
+        localStorage.setItem("voxyy_maintenance", offline ? "1" : "0");
+      }
+    }
+  } catch (e) {}
+
+  if (!offline) {
+    const ov = document.getElementById("maintenanceOverlay");
+    if (ov) ov.remove();
+    return;
+  }
+
+  if (document.getElementById("maintenanceOverlay")) return;
+
+  const overlay = document.createElement("div");
+  overlay.id = "maintenanceOverlay";
+  overlay.innerHTML = `
+    <div class="maint-card">
+      <div class="maint-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+      <h2>Sedang Maintenance</h2>
+      <p>Website Doxy Joki sedang offline untuk pemeliharaan. Silakan coba lagi nanti atau hubungi admin.</p>
+      <a class="maint-wa" href="https://wa.me/6285190843300" target="_blank" rel="noopener">
+        <i class="fa-brands fa-whatsapp"></i> Hubungi Admin
+      </a>
+      <div class="maint-bar"><span></span></div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  checkSiteMaintenance();
+  setInterval(checkSiteMaintenance, 20000);
+});

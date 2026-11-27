@@ -1,0 +1,216 @@
+/* Kelola Produk - halaman terpisah */
+const PRODUK_HOME_KEY = "voxyy_produk";
+const PRODUK_DIGITAL_KEY = "voxyy_produk_digital";
+
+let currentProdukCat = "home";
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function getProdukList(cat) {
+  const key = cat === "digital" ? PRODUK_DIGITAL_KEY : PRODUK_HOME_KEY;
+  try {
+    const saved = localStorage.getItem(key) || (cat === "digital" ? localStorage.getItem("voxyy_digital") : null);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch (e) {}
+  if (cat === "digital" && typeof produkDigital !== "undefined") {
+    return JSON.parse(JSON.stringify(produkDigital));
+  }
+  if (typeof produk !== "undefined") {
+    return JSON.parse(JSON.stringify(produk));
+  }
+  return [];
+}
+
+function saveProdukList(cat, list) {
+  const key = cat === "digital" ? PRODUK_DIGITAL_KEY : PRODUK_HOME_KEY;
+  localStorage.setItem(key, JSON.stringify(list || []));
+  if (cat === "digital") {
+    try { localStorage.setItem("voxyy_digital", JSON.stringify(list || [])); } catch (e) {}
+  } else {
+    try { localStorage.setItem("voxyy_produk", JSON.stringify(list || [])); } catch (e) {}
+  }
+  try {
+    if (typeof firebase !== "undefined") {
+      if (!firebase.apps.length && window.VoxyyOrders && window.VoxyyOrders.FIREBASE_CONFIG) {
+        firebase.initializeApp(window.VoxyyOrders.FIREBASE_CONFIG);
+      }
+      if (firebase.apps.length) {
+        firebase.database().ref("settings/products/" + cat).set(list || []);
+      }
+    }
+  } catch (e) {}
+}
+
+function renderProdukAdmin() {
+  const box = document.getElementById("listProdukAdmin");
+  if (!box) return;
+  const list = getProdukList(currentProdukCat);
+  if (!list.length) {
+    box.innerHTML = "<p style='color:#aaa;text-align:center;padding:16px;'>Belum ada produk di kategori ini.</p>";
+    return;
+  }
+  box.innerHTML = list
+    .map((p) => {
+      const id = p.id;
+      return `
+      <div class="produk-admin-card">
+        <div>
+          <strong style="color:#2196f3;">${escapeHtml(p.judul || "-")}</strong><br>
+          <span style="font-size:13px;color:#90caf9;">Rp ${Number(p.harga || 0).toLocaleString("id-ID")}</span>
+          <span style="font-size:11px;margin-left:8px;padding:2px 6px;border-radius:4px;background:#1a2740;">${escapeHtml(p.status || "TERSEDIA")}</span>
+          <div style="font-size:12px;color:#888;margin-top:4px;">${escapeHtml(p.deskripsi || "")}</div>
+        </div>
+        <div class="produk-admin-actions">
+          <button type="button" class="btn-edit" onclick="bukaEditProduk('${currentProdukCat}', ${id})"><i class="fa-solid fa-pen"></i> Edit</button>
+          <button type="button" class="btn-del" onclick="hapusProduk('${currentProdukCat}', ${id})"><i class="fa-solid fa-trash"></i> Hapus</button>
+        </div>
+      </div>`;
+    })
+    .join("");
+}
+
+function bukaEditProduk(cat, id) {
+  const list = getProdukList(cat);
+  const p = list.find((x) => Number(x.id) === Number(id));
+  if (!p) return;
+  currentProdukCat = cat;
+  document.getElementById("editProdukId").value = id;
+  document.getElementById("editProdukCat").value = cat;
+  document.getElementById("editJudul").value = p.judul || "";
+  document.getElementById("editHarga").value = p.harga || 0;
+  document.getElementById("editStatus").value = p.status || "TERSEDIA";
+  document.getElementById("editLokasi").value = cat;
+  document.getElementById("editDeskripsi").value = p.deskripsi || "";
+  document.getElementById("editImg").value = p.img || "";
+  document.getElementById("formProdukEdit").classList.add("show");
+  document.getElementById("formProdukEdit").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function bukaTambahProduk() {
+  document.getElementById("editProdukId").value = "";
+  document.getElementById("editProdukCat").value = currentProdukCat;
+  document.getElementById("editJudul").value = "";
+  document.getElementById("editHarga").value = "";
+  document.getElementById("editStatus").value = "TERSEDIA";
+  document.getElementById("editLokasi").value = currentProdukCat;
+  document.getElementById("editDeskripsi").value = "";
+  document.getElementById("editImg").value = currentProdukCat === "digital" ? "logo.png" : "logo-produk.jpg";
+  document.getElementById("formProdukEdit").classList.add("show");
+}
+
+function tutupFormProduk() {
+  document.getElementById("formProdukEdit").classList.remove("show");
+}
+
+function simpanProduk() {
+  const judul = (document.getElementById("editJudul").value || "").trim();
+  const harga = Number(document.getElementById("editHarga").value) || 0;
+  const status = document.getElementById("editStatus").value || "TERSEDIA";
+  const lokasi = document.getElementById("editLokasi").value || "home";
+  const deskripsi = (document.getElementById("editDeskripsi").value || "").trim();
+  const img = (document.getElementById("editImg").value || "").trim() || (lokasi === "digital" ? "logo.png" : "logo-produk.jpg");
+  const oldCat = document.getElementById("editProdukCat").value || currentProdukCat;
+  const idRaw = document.getElementById("editProdukId").value;
+
+  if (!judul) {
+    alert("Judul produk wajib diisi.");
+    return;
+  }
+
+  if (idRaw && oldCat !== lokasi) {
+    let oldList = getProdukList(oldCat).filter((x) => Number(x.id) !== Number(idRaw));
+    saveProdukList(oldCat, oldList);
+  }
+
+  let list = getProdukList(lokasi);
+  if (idRaw) {
+    const idx = list.findIndex((x) => Number(x.id) === Number(idRaw));
+    if (idx >= 0) {
+      list[idx] = {
+        ...list[idx],
+        judul,
+        harga,
+        status,
+        deskripsi,
+        img,
+        fitur: list[idx].fitur || ["Bayar langsung QRIS", "Konfirmasi via WhatsApp"]
+      };
+    } else {
+      const newId = list.length ? Math.max(...list.map((p) => Number(p.id) || 0)) + 1 : 1;
+      list.push({
+        id: newId,
+        judul,
+        harga,
+        status,
+        deskripsi,
+        img,
+        fitur: ["Bayar langsung QRIS", "Konfirmasi via WhatsApp"],
+        directPay: true,
+        label: "JASA"
+      });
+    }
+  } else {
+    const newId = list.length ? Math.max(...list.map((p) => Number(p.id) || 0)) + 1 : 1;
+    list.push({
+      id: newId,
+      judul,
+      harga,
+      status,
+      deskripsi,
+      img,
+      fitur: ["Bayar langsung QRIS", "Konfirmasi via WhatsApp"],
+      directPay: true,
+      label: "JASA",
+      slug: judul.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")
+    });
+  }
+
+  saveProdukList(lokasi, list);
+  currentProdukCat = lokasi;
+  document.querySelectorAll(".admin-tab").forEach((t) => {
+    t.classList.toggle("active", t.dataset.cat === lokasi);
+  });
+  tutupFormProduk();
+  renderProdukAdmin();
+  alert("Produk berhasil disimpan!");
+}
+
+function hapusProduk(cat, id) {
+  if (!confirm("Hapus produk ini?")) return;
+  let list = getProdukList(cat).filter((x) => Number(x.id) !== Number(id));
+  saveProdukList(cat, list);
+  renderProdukAdmin();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll(".admin-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".admin-tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      currentProdukCat = tab.dataset.cat || "home";
+      tutupFormProduk();
+      renderProdukAdmin();
+    });
+  });
+
+  const btnTambah = document.getElementById("btnTambahProduk");
+  if (btnTambah) btnTambah.addEventListener("click", bukaTambahProduk);
+  const btnSimpan = document.getElementById("btnSimpanProduk");
+  if (btnSimpan) btnSimpan.addEventListener("click", simpanProduk);
+  const btnBatal = document.getElementById("btnBatalProduk");
+  if (btnBatal) btnBatal.addEventListener("click", tutupFormProduk);
+
+  renderProdukAdmin();
+});
+
+window.bukaEditProduk = bukaEditProduk;
+window.hapusProduk = hapusProduk;

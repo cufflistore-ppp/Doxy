@@ -339,8 +339,23 @@ function tambahProdukDigital(data) {
     fitur: data.fitur || ["Bayar langsung QRIS", "Konfirmasi via WhatsApp"]
   });
 
+  localStorage.setItem("voxyy_produk_digital", JSON.stringify(produkDigital));
   localStorage.setItem("voxyy_digital", JSON.stringify(produkDigital));
   renderDigitalList();
 }
 
 document.addEventListener("DOMContentLoaded", renderDigitalList);
+
+// Load produk digital dari localStorage (hasil edit admin)
+(function loadDigitalFromStorage() {
+  try {
+    const saved = localStorage.getItem("voxyy_produk_digital");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length && typeof produkDigital !== "undefined") {
+        produkDigital.length = 0;
+        parsed.forEach(p => produkDigital.push(p));
+      }
+    }
+  } catch (e) {}
+})();
