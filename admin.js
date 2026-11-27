@@ -314,3 +314,27 @@ document.addEventListener("DOMContentLoaded", function () {
     setInterval(loadOrders, 10000);
   }
 });
+
+
+// Admin maintenance and product editor
+document.addEventListener("DOMContentLoaded", function(){
+ const cfg=window.VoxyyOrders?.FIREBASE_CONFIG;
+ let db=null, maintenanceRef=null, productsRef=null;
+ try{if(cfg&&window.firebase){if(!firebase.apps.length)firebase.initializeApp(cfg);db=firebase.database();maintenanceRef=db.ref("siteSettings/maintenance");productsRef=db.ref("siteSettings/products");}}catch(e){console.warn(e)}
+ const toggle=document.getElementById("maintenanceToggle"), status=document.getElementById("maintenanceStatus");
+ let isOffline=false;
+ function paint(){if(status){status.textContent=isOffline?"OFFLINE — Maintenance aktif":"ONLINE — Website aktif";status.style.color=isOffline?"#ff5252":"#00c853"}if(toggle){toggle.textContent=isOffline?"Matikan Maintenance (Online)":"Aktifkan Maintenance (Offline)";toggle.style.background=isOffline?"#16803c":"#b42318";toggle.style.color="#fff";}}
+ if(maintenanceRef)maintenanceRef.on("value",s=>{isOffline=!!(s.val()&&s.val().offline);paint()},()=>{if(status)status.textContent="Tidak dapat memuat status Firebase"});
+ if(toggle)toggle.onclick=async()=>{if(!maintenanceRef){alert("Firebase belum terhubung; status tidak dapat disimpan.");return}try{await maintenanceRef.set({offline:!isOffline,updatedAt:Date.now()})}catch(e){alert("Gagal menyimpan status. Periksa aturan Firebase.")}};
+ const sel=document.getElementById("editProductSelect"), name=document.getElementById("editProductName"), price=document.getElementById("editProductPrice"), cat=document.getElementById("editProductCategory"), desc=document.getElementById("editProductDesc"), msg=document.getElementById("productEditorMsg");
+ let catalog=[];
+ try{catalog=JSON.parse(localStorage.getItem("voxyy_produk")||"[]")}catch(e){}
+ function persist(){localStorage.setItem("voxyy_produk",JSON.stringify(catalog));if(productsRef)productsRef.set(catalog).catch(()=>{});if(typeof renderProduk==="function")renderProduk();fill()}
+ function fill(){if(!sel)return;sel.innerHTML=catalog.map((p,i)=>`<option value="${i}">${String(p.judul||"Produk")}</option>`).join("");load()}
+ function load(){let p=catalog[Number(sel.value)];if(!p)return;name.value=p.judul||"";price.value=p.harga||0;cat.value=p.kategori||"home";desc.value=p.deskripsi||""}
+ if(productsRef)productsRef.once("value").then(s=>{if(Array.isArray(s.val())&&s.val().length){catalog=s.val();localStorage.setItem("voxyy_produk",JSON.stringify(catalog));fill()}});
+ if(sel){fill();sel.onchange=load}
+ document.getElementById("saveProductBtn")?.addEventListener("click",()=>{let p=catalog[Number(sel.value)];if(!p)return;p.judul=name.value.trim();p.harga=Math.max(0,Number(price.value)||0);p.kategori=cat.value;p.deskripsi=desc.value;persist();if(msg)msg.textContent="Perubahan tersimpan."});
+ document.getElementById("addProductBtn")?.addEventListener("click",()=>{catalog.push({id:Date.now(),judul:"Produk Baru",harga:0,status:"TERSEDIA",img:"logo-produk.jpg",deskripsi:"",fitur:[],kategori:"home"});persist();sel.value=String(catalog.length-1);load()});
+ document.getElementById("deleteProductBtn")?.addEventListener("click",()=>{if(!catalog.length||!confirm("Hapus produk ini?"))return;catalog.splice(Number(sel.value),1);persist();if(msg)msg.textContent="Produk dihapus."});
+});

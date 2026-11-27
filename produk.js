@@ -119,4 +119,21 @@ function tambahProduk(data) {
   renderProduk();
 }
 
-document.addEventListener("DOMContentLoaded", renderProduk);
+document.addEventListener("DOMContentLoaded", function(){
+  renderProduk();
+  // Sync catalog from Firebase so edits can appear across devices.
+  try {
+    const cfg=window.VoxyyOrders?.FIREBASE_CONFIG;
+    if(cfg && window.firebase){
+      if(!firebase.apps.length) firebase.initializeApp(cfg);
+      firebase.database().ref("siteSettings/products").once("value").then(s=>{
+        const value=s.val();
+        if(Array.isArray(value) && value.length){
+          produk.length=0; value.forEach(p=>produk.push(p));
+          localStorage.setItem("voxyy_produk",JSON.stringify(produk));
+          renderProduk();
+        }
+      }).catch(()=>{});
+    }
+  } catch(e){}
+});

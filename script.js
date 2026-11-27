@@ -182,21 +182,12 @@ async function buatPesanan() {
 
 // ========== LAPORAN ==========
 async function kirimLaporan() {
-  const noPesanan = document.getElementById("noPesanan")?.value || "-";
-  const judul = document.getElementById("judulLaporan")?.value || "-";
-  const deskripsi = document.getElementById("deskripsiLaporan")?.value || "-";
-  const fileInput = document.getElementById("fotoLaporan");
-
-  const data = { noPesanan, judul, deskripsi };
-  const files = fileInput ? Array.from(fileInput.files).slice(0, 3) : [];
-
-  if (typeof kirimLaporanKeTelegram === "function") {
-    await kirimLaporanKeTelegram(data, files);
-  }
-
-  showSiteModal("Laporan berhasil dikirim ke admin via Telegram!", "success");
+  const noPesanan=document.getElementById("noPesanan")?.value.trim()||"-";
+  const judul=document.getElementById("judulLaporan")?.value.trim()||"-";
+  const deskripsi=document.getElementById("deskripsiLaporan")?.value.trim()||"-";
+  const message=`LAPORAN TRANSAKSI\\nNo. Pesanan: ${noPesanan}\\nJudul: ${judul}\\nDeskripsi: ${deskripsi}`;
+  window.open("https://wa.me/6285190843300?text="+encodeURIComponent(message),"_blank","noopener");
 }
-
 // ========== Custom Animated Modal ==========
 function showSiteModal(message, type = "warning") {
   // Hapus modal lama jika ada

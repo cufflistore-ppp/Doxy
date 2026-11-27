@@ -13,6 +13,29 @@
     <i class="fa-solid fa-user-shield"></i> PANEL ADMIN - DOXY JOKI
   </div>
 
+  <div style="display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:#10182a;position:sticky;top:0;z-index:10">
+    <button onclick="location.href='home.html'">Kembali ke Home</button>
+    <button onclick="document.getElementById('productEditor').scrollIntoView({behavior:'smooth'})">Edit Produk</button>
+    <button onclick="window.open('https://wa.me/6285190843300','_blank')">Laporan</button>
+  </div>
+  <section style="margin:12px;padding:14px;border:1px solid #334;border-radius:12px;background:#111827">
+    <h3>Maintenance Website</h3>
+    <p id="maintenanceStatus">Memuat status...</p>
+    <button id="maintenanceToggle" type="button">Memuat...</button>
+    <small style="display:block;margin-top:8px">Status tersimpan bersama data situs; Online = website aktif, Offline = halaman pengunjung dikunci.</small>
+  </section>
+  <section id="productEditor" style="margin:12px;padding:14px;border:1px solid #334;border-radius:12px;background:#111827">
+    <h3>Kelola Produk Digital</h3>
+    <label>Produk</label><select id="editProductSelect"></select>
+    <label>Nama</label><input id="editProductName">
+    <label>Harga (angka)</label><input id="editProductPrice" type="number" min="0">
+    <label>Kategori</label><select id="editProductCategory"><option value="home">Home</option><option value="digital">Produk Digital</option></select>
+    <label>Deskripsi</label><textarea id="editProductDesc"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button id="saveProductBtn">Simpan Perubahan</button><button id="addProductBtn">Tambah Produk</button><button id="deleteProductBtn">Hapus Produk</button>
+    </div>
+    <p id="productEditorMsg" role="status"></p>
+  </section>
   <div class="page-content">
     <h3 style="margin-bottom:12px;color:#2196f3;">Tambah Pesanan Manual</h3>
     
@@ -52,5 +75,5 @@
   <script src="telegram.js"></script>
   <script src="script.js"></script>
   <script src="admin.js"></script>
-</body>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>\n  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>\n  <script src="maintenance.js"></script>\n</body>
 </html>
