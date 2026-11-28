@@ -263,8 +263,18 @@ document.addEventListener("DOMContentLoaded", () => {
     fileInput.addEventListener("change", async function () {
       const file = this.files && this.files[0];
       if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        alert("Hanya file gambar (JPG/PNG/WEBP) yang didukung. Video tidak bisa diupload di sini.");
+        this.value = "";
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        alert("Ukuran file terlalu besar. Pilih gambar di bawah 8 MB.");
+        this.value = "";
+        return;
+      }
       try {
-        const dataUrl = await compressImageFile(file, 800, 0.75);
+        const dataUrl = await compressImageFile(file, 600, 0.65);
         document.getElementById("editImg").value = dataUrl;
         showImgPreview(dataUrl);
       } catch (e) {

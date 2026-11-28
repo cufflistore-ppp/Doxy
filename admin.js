@@ -36,12 +36,21 @@ async function setMaintenance(on) {
   try {
     localStorage.setItem(MAINTENANCE_KEY, on ? "1" : "0");
   } catch (e) {}
+  // Broadcast ke tab lain (storage event tidak fire di tab yang sama)
+  try {
+    localStorage.setItem("voxyy_maintenance_ping", String(Date.now()) + (on ? "-1" : "-0"));
+  } catch (e) {}
   try {
     if (window.VoxyyOrders && window.VoxyyOrders.initFirebase) {
       window.VoxyyOrders.initFirebase();
     }
-    if (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length) {
-      await firebase.database().ref("settings/maintenance").set(!!on);
+    if (typeof firebase !== "undefined") {
+      if (!firebase.apps.length && window.VoxyyOrders && window.VoxyyOrders.FIREBASE_CONFIG) {
+        try { firebase.initializeApp(window.VoxyyOrders.FIREBASE_CONFIG); } catch (e) {}
+      }
+      if (firebase.apps.length) {
+        await firebase.database().ref("settings/maintenance").set(!!on);
+      }
     }
   } catch (e) {
     console.warn("Gagal simpan maintenance ke Firebase:", e);
@@ -71,11 +80,12 @@ function updateStatusUI() {
 async function toggleMaintenance() {
   const next = !getMaintenance();
   await setMaintenance(next);
-  if (next) {
-    alert("Maintenance ON — situs dalam mode offline. Pengunjung akan melihat halaman maintenance.");
-  } else {
-    alert("Maintenance OFF — situs kembali ONLINE.");
-  }
+  // Status UI sudah update; pengunjung sinkron via Firebase realtime
+  try {
+    if (typeof showSiteModal === "function") {
+      showSiteModal(next ? "Situs OFFLINE — pengunjung melihat halaman maintenance." : "Situs ONLINE kembali.", next ? "warning" : "success");
+    }
+  } catch (e) {}
 }
 
 async function loadMaintenanceFromFirebase() {

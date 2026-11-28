@@ -934,39 +934,65 @@ html.in-iframe body {
 }
 
 
-/* Maintenance overlay - style mirip Roxy */
+
+
+/* Maintenance overlay - tema website, full clean page */
+html.is-maintenance,
+body.is-maintenance {
+  overflow: hidden !important;
+}
+body.is-maintenance > *:not(#maintenanceOverlay) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 #maintenanceOverlay {
   position: fixed;
   inset: 0;
-  z-index: 99999;
+  z-index: 999999;
   background:
-    radial-gradient(ellipse 80% 60% at 50% 40%, rgba(30, 90, 50, 0.35), transparent 70%),
-    radial-gradient(ellipse 100% 100% at 50% 100%, rgba(10, 40, 25, 0.6), transparent 50%),
-    #0a120e;
+    radial-gradient(ellipse 120% 80% at 50% -20%, rgba(33, 150, 243, 0.18), transparent 55%),
+    radial-gradient(ellipse 80% 50% at 100% 100%, rgba(13, 71, 161, 0.14), transparent 50%),
+    #0a0e18;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+#maintenanceOverlay.maint-in,
+#maintenanceOverlay.maint-show {
+  opacity: 1;
+}
+#maintenanceOverlay.maint-out {
+  opacity: 0;
+  transition: opacity 0.35s ease;
 }
 .maint-wrap {
   width: 100%;
   max-width: 380px;
-  animation: maint-pop 0.5s ease;
 }
-@keyframes maint-pop {
-  from { opacity: 0; transform: translateY(20px) scale(0.95); }
+#maintenanceOverlay.maint-in .maint-card {
+  animation: maint-card-in 0.45s ease both;
+}
+#maintenanceOverlay.maint-out .maint-card {
+  animation: maint-card-out 0.35s ease both;
+}
+@keyframes maint-card-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
+@keyframes maint-card-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(12px) scale(0.97); }
+}
 .maint-card {
-  background: rgba(18, 40, 32, 0.85);
-  border: 1px solid rgba(100, 200, 120, 0.2);
+  background: #10182a;
+  border: 1px solid #1a2740;
   border-radius: 20px;
   padding: 32px 24px 28px;
   text-align: center;
-  box-shadow:
-    0 0 40px rgba(80, 200, 100, 0.12),
-    0 20px 50px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
 }
 .maint-logo {
   width: 72px;
@@ -975,16 +1001,16 @@ html.in-iframe body {
   object-fit: cover;
   margin: 0 auto 14px;
   display: block;
-  box-shadow: 0 0 20px rgba(100, 220, 120, 0.35);
-  border: 2px solid rgba(120, 220, 140, 0.35);
+  box-shadow: 0 0 20px rgba(33, 150, 243, 0.35);
+  border: 2px solid rgba(33, 150, 243, 0.4);
 }
 .maint-badge {
   width: 44px;
   height: 44px;
   margin: 0 auto 10px;
   border-radius: 50%;
-  background: rgba(100, 200, 120, 0.15);
-  color: #a5e6b0;
+  background: rgba(33, 150, 243, 0.15);
+  color: #64b5f6;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -992,9 +1018,8 @@ html.in-iframe body {
 }
 .maint-label {
   font-size: 13px;
-  color: #8fbc9a;
+  color: #90caf9;
   margin-bottom: 8px;
-  letter-spacing: 0.3px;
 }
 .maint-title {
   font-size: 26px;
@@ -1002,34 +1027,17 @@ html.in-iframe body {
   color: #fff;
   line-height: 1.25;
   margin: 0 0 14px;
-  letter-spacing: -0.3px;
 }
 .maint-sub {
-  color: #b0c8b8;
+  color: #aaa;
   font-size: 14px;
   line-height: 1.5;
   margin: 0 0 10px;
 }
 .maint-thanks {
-  color: #9ae89a;
+  color: #64b5f6;
   font-size: 13px;
   line-height: 1.5;
-  margin: 0 0 20px;
+  margin: 0;
   font-weight: 500;
-}
-.maint-wa {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: #25d366;
-  color: #0a120e;
-  padding: 12px 20px;
-  border-radius: 24px;
-  font-weight: 700;
-  text-decoration: none;
-  font-size: 14px;
-  box-shadow: 0 4px 16px rgba(37, 211, 102, 0.35);
-}
-.maint-wa:hover {
-  filter: brightness(1.08);
 }

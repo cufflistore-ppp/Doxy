@@ -273,42 +273,42 @@ window.showNiceAlert = function(msg) {
 
 /* ========== MAINTENANCE MODE ========== */
 const DOXY_ADMIN_WA = "6285190843300";
+const MAINT_KEY = "voxyy_maintenance";
+let _maintListening = false;
+let _maintCurrent = null; // null | true | false
 
-async function checkSiteMaintenance() {
-  // Jangan kunci halaman admin
-  const path = (location.pathname || "").toLowerCase();
-  if (path.includes("admin.html")) return;
-
-  let offline = false;
+function isAdminPage() {
   try {
-    offline = localStorage.getItem("voxyy_maintenance") === "1";
-  } catch (e) {}
-
-  // Coba sinkron dari Firebase
-  try {
-    if (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length) {
-      const snap = await firebase.database().ref("settings/maintenance").once("value");
-      if (snap.exists()) {
-        offline = !!snap.val();
-        localStorage.setItem("voxyy_maintenance", offline ? "1" : "0");
-      }
-    }
-  } catch (e) {}
-
-  if (!offline) {
-    const ov = document.getElementById("maintenanceOverlay");
-    if (ov) ov.remove();
-    return;
+    const path = (location.pathname || "").toLowerCase();
+    const page = (location.href || "").toLowerCase();
+    return path.includes("admin.html") || page.includes("admin.html") || path.includes("edit-produk");
+  } catch (e) {
+    return false;
   }
+}
 
-  if (document.getElementById("maintenanceOverlay")) return;
+function readMaintLocal() {
+  try {
+    return localStorage.getItem(MAINT_KEY) === "1";
+  } catch (e) {
+    return false;
+  }
+}
 
+function writeMaintLocal(on) {
+  try {
+    localStorage.setItem(MAINT_KEY, on ? "1" : "0");
+  } catch (e) {}
+}
+
+function buildMaintOverlay() {
   const overlay = document.createElement("div");
   overlay.id = "maintenanceOverlay";
+  overlay.setAttribute("aria-live", "polite");
   overlay.innerHTML = `
     <div class="maint-wrap">
       <div class="maint-card">
-        <img class="maint-logo" src="logo.jpg" alt="Doxy Joki" onerror="this.src='logo-produk.jpg'">
+        <img class="maint-logo" src="logo.jpg" alt="Doxy Joki" onerror="this.onerror=null;this.src='logo-produk.jpg'">
         <div class="maint-badge"><i class="fa-solid fa-shield-halved"></i></div>
         <div class="maint-label">Maintenance</div>
         <h2 class="maint-title">Doxy sedang<br>maintenance</h2>
@@ -317,10 +317,146 @@ async function checkSiteMaintenance() {
       </div>
     </div>
   `;
-  document.body.appendChild(overlay);
+  return overlay;
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  checkSiteMaintenance();
-  setInterval(checkSiteMaintenance, 20000);
-});
+function showMaintenance(animated) {
+  if (isAdminPage()) return;
+  document.documentElement.classList.add("is-maintenance");
+  document.body.classList.add("is-maintenance");
+
+  let overlay = document.getElementById("maintenanceOverlay");
+  if (!overlay) {
+    overlay = buildMaintOverlay();
+    document.body.appendChild(overlay);
+    // force reflow then show
+    void overlay.offsetWidth;
+  }
+  // always clean enter
+  overlay.classList.remove("maint-out");
+  if (animated !== false) {
+    overlay.classList.add("maint-in");
+  } else {
+    overlay.classList.add("maint-show");
+  }
+  // Hide underlying UI
+  try {
+    document.body.style.overflow = "hidden";
+  } catch (e) {}
+}
+
+function hideMaintenance(animated) {
+  document.documentElement.classList.remove("is-maintenance");
+  document.body.classList.remove("is-maintenance");
+  const overlay = document.getElementById("maintenanceOverlay");
+  if (!overlay) {
+    try { document.body.style.overflow = ""; } catch (e) {}
+    return;
+  }
+  if (animated === false) {
+    overlay.remove();
+    try { document.body.style.overflow = ""; } catch (e) {}
+    return;
+  }
+  overlay.classList.remove("maint-in", "maint-show");
+  overlay.classList.add("maint-out");
+  setTimeout(() => {
+    const el = document.getElementById("maintenanceOverlay");
+    if (el) el.remove();
+    try { document.body.style.overflow = ""; } catch (e) {}
+  }, 380);
+}
+
+function applyMaintenance(on, animated) {
+  const next = !!on;
+  if (_maintCurrent === next) {
+    // ensure overlay exists if needed
+    if (next && !document.getElementById("maintenanceOverlay") && !isAdminPage()) {
+      showMaintenance(false);
+    }
+    return;
+  }
+  _maintCurrent = next;
+  writeMaintLocal(next);
+  if (next) showMaintenance(animated !== false);
+  else hideMaintenance(animated !== false);
+}
+
+async function fetchMaintFromFirebase() {
+  try {
+    if (typeof firebase === "undefined") return null;
+    if (!firebase.apps || !firebase.apps.length) {
+      if (window.VoxyyOrders && window.VoxyyOrders.FIREBASE_CONFIG) {
+        try { firebase.initializeApp(window.VoxyyOrders.FIREBASE_CONFIG); } catch (e) {}
+      }
+    }
+    if (!firebase.apps || !firebase.apps.length) return null;
+    const snap = await firebase.database().ref("settings/maintenance").once("value");
+    if (!snap.exists()) return null;
+    return !!snap.val();
+  } catch (e) {
+    return null;
+  }
+}
+
+function startMaintRealtime() {
+  if (_maintListening || isAdminPage()) return;
+  _maintListening = true;
+
+  // localStorage cross-tab
+  window.addEventListener("storage", (e) => {
+    if (e.key === MAINT_KEY) {
+      applyMaintenance(e.newValue === "1", true);
+    }
+  });
+
+  // Firebase realtime
+  try {
+    if (typeof firebase === "undefined") return;
+    if (!firebase.apps || !firebase.apps.length) {
+      if (window.VoxyyOrders && window.VoxyyOrders.FIREBASE_CONFIG) {
+        try { firebase.initializeApp(window.VoxyyOrders.FIREBASE_CONFIG); } catch (e) {}
+      }
+    }
+    if (!firebase.apps || !firebase.apps.length) return;
+    firebase.database().ref("settings/maintenance").on("value", (snap) => {
+      const on = snap.exists() ? !!snap.val() : false;
+      applyMaintenance(on, true);
+    }, (err) => {
+      console.warn("[maint] firebase listen:", err);
+    });
+  } catch (e) {
+    console.warn("[maint] realtime:", e);
+  }
+}
+
+async function checkSiteMaintenance() {
+  if (isAdminPage()) return;
+  // immediate local
+  applyMaintenance(readMaintLocal(), false);
+  // then firebase
+  const remote = await fetchMaintFromFirebase();
+  if (remote !== null) applyMaintenance(remote, true);
+  startMaintRealtime();
+}
+
+// boot
+(function bootMaintenance() {
+  const run = () => {
+    try { checkSiteMaintenance(); } catch (e) {}
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run);
+  } else {
+    run();
+  }
+  // fallback poll (slow) if firebase listener fails
+  setInterval(async () => {
+    if (isAdminPage()) return;
+    const remote = await fetchMaintFromFirebase();
+    if (remote !== null) applyMaintenance(remote, true);
+  }, 30000);
+})();
+
+window.applyMaintenance = applyMaintenance;
+window.checkSiteMaintenance = checkSiteMaintenance;
