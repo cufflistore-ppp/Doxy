@@ -432,25 +432,12 @@
           orders[idx] = { ...orders[idx], ...updateData };
           localStorage.setItem("voxyy_orders", JSON.stringify(orders));
         }
-        document.getElementById("statusBox").innerHTML = '<i class="fa-solid fa-check"></i> <b>Konfirmasi berhasil dikirim!</b><br>Membuka WhatsApp Admin...';
+        document.getElementById("statusBox").innerHTML = '<i class="fa-solid fa-check"></i> <b>Bukti pembayaran berhasil dikirim!</b><br>Pesanan masuk ke antrian dan panel admin.';
         document.getElementById("statusBox").classList.add("show");
         btn.innerHTML = '<i class="fa-solid fa-check"></i> Berhasil dikonfirmasi';
         setTimeout(() => {
-          const adminWA = "6285190843300";
-          const totalText = order.total || formatRupiah(order.finalAmount || 0);
-          const pesan = encodeURIComponent(
-            `Halo Admin Doxy, saya sudah bayar:\n\n` +
-            `Kode Pesanan: ${order.kode}\n` +
-            `Produk: ${order.paket || "-"}\n` +
-            `Nama: ${order.nama || "-"}\n` +
-            `WA: ${order.wa || "-"}\n` +
-            `Total: ${totalText}\n\n` +
-            `Bukti transfer sudah diupload di website. Mohon verifikasi. Terima kasih!`
-          );
-          const waUrl = `https://wa.me/${adminWA}?text=${pesan}`;
-          if (window.top) window.top.location.href = waUrl;
-          else window.location.href = waUrl;
-        }, 1000);
+          window.location.href = `antrian.html?kode=${encodeURIComponent(order.kode)}`;
+        }, 900);
       } catch (e) {
         console.error("Gagal menyimpan konfirmasi pembayaran:", e);
         btn.disabled = false;

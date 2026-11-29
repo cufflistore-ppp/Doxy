@@ -176,13 +176,8 @@ async function buatPesanan() {
   if (namaEl) namaEl.value = "";
   if (waEl) waEl.value = "";
 
-  // Pesanan Joki langsung masuk ke halaman antrian, tanpa diarahkan ke WhatsApp.
-  if (isJokiOrder) {
-    window.location.href = `antrian.html?kode=${encodeURIComponent(kode)}`;
-    return;
-  }
-
-  // Produk lain tetap menuju halaman pembayaran dan konfirmasi.
+  // Semua pesanan berbayar (termasuk joki) wajib menuju pembayaran dahulu.
+  // Jangan masukkan ke antrian sebelum bukti pembayaran berhasil dikirim.
   window.location.href = `pembayaran.html?kode=${encodeURIComponent(kode)}&total=${encodeURIComponent(total)}`;
 }
 
