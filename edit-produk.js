@@ -51,6 +51,18 @@ function showImgPreview(dataUrl) {
   }
 }
 
+function toggleHomeImageFields(cat) {
+  const fields = document.getElementById("homeImageFields");
+  if (fields) fields.style.display = cat === "digital" ? "none" : "block";
+  if (cat === "digital") {
+    const fileInput = document.getElementById("editImgFile");
+    if (fileInput) fileInput.value = "";
+    const imgInput = document.getElementById("editImg");
+    if (imgInput) imgInput.value = "";
+    showImgPreview("");
+  }
+}
+
 function getProdukList(cat) {
   const key = cat === "digital" ? PRODUK_DIGITAL_KEY : PRODUK_HOME_KEY;
   try {
@@ -101,7 +113,7 @@ function renderProdukAdmin() {
       return `
       <div class="produk-admin-card">
         <div style="display:flex;gap:12px;align-items:flex-start;">
-          <img src="${escapeHtml(p.img || "logo-produk.jpg")}" alt="" style="width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid #1a2740;flex-shrink:0;" onerror="this.src='logo-produk.jpg'">
+          ${currentProdukCat === "home" ? `<img src="${escapeHtml(p.img || "logo-produk.jpg")}" alt="" style="width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid #1a2740;flex-shrink:0;" onerror="this.src='logo-produk.jpg'">` : ""}
           <div style="min-width:0;flex:1;">
             <strong style="color:#2196f3;">${escapeHtml(p.judul || "-")}</strong><br>
             <span style="font-size:13px;color:#90caf9;">Rp ${Number(p.harga || 0).toLocaleString("id-ID")}</span>
@@ -134,6 +146,7 @@ function bukaEditProduk(cat, id) {
   const fileInput = document.getElementById("editImgFile");
   if (fileInput) fileInput.value = "";
   showImgPreview(p.img && String(p.img).startsWith("data:") ? p.img : (p.img || ""));
+  toggleHomeImageFields(cat);
   document.getElementById("formProdukEdit").classList.add("show");
   document.getElementById("formProdukEdit").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -150,6 +163,7 @@ function bukaTambahProduk() {
   const fileInput = document.getElementById("editImgFile");
   if (fileInput) fileInput.value = "";
   showImgPreview("");
+  toggleHomeImageFields(currentProdukCat);
   document.getElementById("formProdukEdit").classList.add("show");
 }
 
@@ -164,7 +178,8 @@ async function simpanProduk() {
   const lokasi = document.getElementById("editLokasi").value || "home";
   const deskripsi = (document.getElementById("editDeskripsi").value || "").trim();
   let img = (document.getElementById("editImg").value || "").trim();
-  if (!img) img = lokasi === "digital" ? "logo.png" : "logo-produk.jpg";
+  if (lokasi === "home" && !img) img = "logo-produk.jpg";
+  if (lokasi === "digital") img = "";
   const oldCat = document.getElementById("editProdukCat").value || currentProdukCat;
   const idRaw = document.getElementById("editProdukId").value;
 
@@ -221,6 +236,7 @@ async function simpanProduk() {
     });
   }
 
+  if (lokasi === "digital") list.forEach((p) => { delete p.img; });
   const published = await saveProdukList(lokasi, list);
   if (!published) return;
   currentProdukCat = lokasi;
@@ -248,6 +264,9 @@ document.addEventListener("DOMContentLoaded", () => {
       renderProdukAdmin();
     });
   });
+
+  const lokasiSelect = document.getElementById("editLokasi");
+  if (lokasiSelect) lokasiSelect.addEventListener("change", () => toggleHomeImageFields(lokasiSelect.value));
 
   const btnTambah = document.getElementById("btnTambahProduk");
   if (btnTambah) btnTambah.addEventListener("click", bukaTambahProduk);

@@ -309,7 +309,6 @@ function renderDigitalList() {
 
     return `
     <div class="paket-card">
-      <img src="${p.img || "logo.png"}" alt="${p.judul || "Produk"}" onerror="this.src='logo.png'" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px;">
       <span class="paket-label">${p.label || "DIGITAL"}</span>
       <h3>${p.judul}</h3>
       <p>${p.deskripsi || ""}</p>
