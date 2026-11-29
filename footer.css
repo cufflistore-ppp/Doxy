@@ -1,0 +1,18 @@
+/* Footer global DOXY JOKI */
+.doxy-site-footer {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 48px;
+  padding: 22px clamp(18px, 5.5vw, 84px) 26px;
+  background: #070b19;
+  color: #8490a8;
+  border-top: 1px solid rgba(148, 163, 184, .10);
+  font-family: inherit;
+  font-size: clamp(14px, 2.2vw, 18px);
+  line-height: 1.55;
+  text-align: left;
+}
+.doxy-site-footer p { margin: 0; }
+.doxy-site-footer p + p { margin-top: 8px; }
+.doxy-site-footer a { color: #3985ff; font-weight: 700; text-decoration: none; }
+.doxy-site-footer a:hover { text-decoration: underline; }

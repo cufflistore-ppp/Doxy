@@ -176,7 +176,13 @@ async function buatPesanan() {
   if (namaEl) namaEl.value = "";
   if (waEl) waEl.value = "";
 
-  // Semua jenis pesanan menuju pembayaran; belum tampil di antrian sebelum bukti TF dikonfirmasi.
+  // Pesanan Joki langsung masuk ke halaman antrian, tanpa diarahkan ke WhatsApp.
+  if (isJokiOrder) {
+    window.location.href = `antrian.html?kode=${encodeURIComponent(kode)}`;
+    return;
+  }
+
+  // Produk lain tetap menuju halaman pembayaran dan konfirmasi.
   window.location.href = `pembayaran.html?kode=${encodeURIComponent(kode)}&total=${encodeURIComponent(total)}`;
 }
 

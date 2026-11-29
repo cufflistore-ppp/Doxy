@@ -75,10 +75,7 @@ function renderProduk() {
   if (!grid) return;
 
   try {
-    if (localStorage.getItem("voxyy_produk_ver") !== HOME_CATALOG_VER) {
-      localStorage.removeItem("voxyy_produk");
-      localStorage.setItem("voxyy_produk_ver", HOME_CATALOG_VER);
-    }
+    localStorage.setItem("voxyy_produk_ver", HOME_CATALOG_VER);
     const saved = localStorage.getItem("voxyy_produk");
     if (saved) {
       const parsed = JSON.parse(saved);
@@ -119,4 +116,20 @@ function tambahProduk(data) {
   renderProduk();
 }
 
-document.addEventListener("DOMContentLoaded", renderProduk);
+
+function loadPublicHomeProducts() {
+  try {
+    if (typeof firebase === "undefined") return;
+    if (!firebase.apps.length && window.VoxyyOrders?.FIREBASE_CONFIG) firebase.initializeApp(window.VoxyyOrders.FIREBASE_CONFIG);
+    if (!firebase.apps.length) return;
+    firebase.database().ref("settings/products/home").on("value", snap => {
+      const data = snap.val();
+      if (!Array.isArray(data)) return;
+      produk.length = 0;
+      data.forEach(p => { if (p) produk.push(p); });
+      localStorage.setItem("voxyy_produk", JSON.stringify(produk));
+      renderProduk();
+    }, err => console.error("Gagal memuat produk Home:", err));
+  } catch (e) { console.error(e); }
+}
+document.addEventListener("DOMContentLoaded", () => { renderProduk(); loadPublicHomeProducts(); });

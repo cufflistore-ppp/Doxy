@@ -142,6 +142,7 @@
       margin-top: 6px;
     }
   </style>
+  <link rel="stylesheet" href="footer.css">
 </head>
 <body>
 
@@ -317,7 +318,10 @@
 
       try {
         if (window.VoxyyOrders && typeof window.VoxyyOrders.updateOrderByKode === "function") {
-          await window.VoxyyOrders.updateOrderByKode(kodePesanan, updateData);
+          const saveResult = await window.VoxyyOrders.updateOrderByKode(kodePesanan, updateData);
+          if (!saveResult || !saveResult.ok || saveResult.mode !== "global") {
+            throw new Error("Bukti TF belum berhasil tersimpan ke Firebase. Periksa Rules dan koneksi internet, lalu coba lagi.");
+          }
         } else {
           let orders = JSON.parse(localStorage.getItem("voxyy_orders") || "[]");
           const idx = orders.findIndex(o => o.kode === kodePesanan);
@@ -342,6 +346,10 @@
         }
       } catch (e) {
         console.error("Gagal simpan:", e);
+        alert(e.message || "Gagal menyimpan bukti transfer. Coba lagi.");
+        btn.disabled = false;
+        btn.innerHTML = "Konfirmasi Pembayaran";
+        return;
       }
 
       document.getElementById("statusBox").classList.add("show");
@@ -363,5 +371,6 @@
 
     document.addEventListener("DOMContentLoaded", loadOrderData);
   </script>
+  <script src="footer.js"></script>
 </body>
 </html>

@@ -69,24 +69,22 @@ function getProdukList(cat) {
   return [];
 }
 
-function saveProdukList(cat, list) {
+async function saveProdukList(cat, list) {
   const key = cat === "digital" ? PRODUK_DIGITAL_KEY : PRODUK_HOME_KEY;
   localStorage.setItem(key, JSON.stringify(list || []));
-  if (cat === "digital") {
-    try { localStorage.setItem("voxyy_digital", JSON.stringify(list || [])); } catch (e) {}
-  } else {
-    try { localStorage.setItem("voxyy_produk", JSON.stringify(list || [])); } catch (e) {}
-  }
+  if (cat === "digital") localStorage.setItem("voxyy_digital", JSON.stringify(list || []));
+  else localStorage.setItem("voxyy_produk", JSON.stringify(list || []));
   try {
-    if (typeof firebase !== "undefined") {
-      if (!firebase.apps.length && window.VoxyyOrders && window.VoxyyOrders.FIREBASE_CONFIG) {
-        firebase.initializeApp(window.VoxyyOrders.FIREBASE_CONFIG);
-      }
-      if (firebase.apps.length) {
-        firebase.database().ref("settings/products/" + cat).set(list || []);
-      }
-    }
-  } catch (e) {}
+    if (typeof firebase === "undefined") throw new Error("Firebase belum dimuat");
+    if (!firebase.apps.length && window.VoxyyOrders?.FIREBASE_CONFIG) firebase.initializeApp(window.VoxyyOrders.FIREBASE_CONFIG);
+    if (!firebase.apps.length) throw new Error("Firebase belum terhubung");
+    await firebase.database().ref("settings/products/" + cat).set(list || []);
+    return true;
+  } catch (e) {
+    console.error("Gagal publikasi produk:", e);
+    alert("Produk tersimpan di perangkat ini, tetapi gagal dikirim ke publik/Firebase. Periksa koneksi dan Rules Firebase. Detail: " + (e.message || e));
+    return false;
+  }
 }
 
 function renderProdukAdmin() {
@@ -159,7 +157,7 @@ function tutupFormProduk() {
   document.getElementById("formProdukEdit").classList.remove("show");
 }
 
-function simpanProduk() {
+async function simpanProduk() {
   const judul = (document.getElementById("editJudul").value || "").trim();
   const harga = Number(document.getElementById("editHarga").value) || 0;
   const status = document.getElementById("editStatus").value || "TERSEDIA";
@@ -177,7 +175,7 @@ function simpanProduk() {
 
   if (idRaw && oldCat !== lokasi) {
     let oldList = getProdukList(oldCat).filter((x) => Number(x.id) !== Number(idRaw));
-    saveProdukList(oldCat, oldList);
+    await saveProdukList(oldCat, oldList);
   }
 
   let list = getProdukList(lokasi);
@@ -223,21 +221,21 @@ function simpanProduk() {
     });
   }
 
-  saveProdukList(lokasi, list);
+  const published = await saveProdukList(lokasi, list);
+  if (!published) return;
   currentProdukCat = lokasi;
   document.querySelectorAll(".admin-tab").forEach((t) => {
     t.classList.toggle("active", t.dataset.cat === lokasi);
   });
   tutupFormProduk();
   renderProdukAdmin();
-  alert("Produk berhasil disimpan!");
+  alert("Produk berhasil disimpan dan dipublikasikan ke Firebase!");
 }
 
 function hapusProduk(cat, id) {
   if (!confirm("Hapus produk ini?")) return;
   let list = getProdukList(cat).filter((x) => Number(x.id) !== Number(id));
-  saveProdukList(cat, list);
-  renderProdukAdmin();
+  saveProdukList(cat, list).then(() => renderProdukAdmin());
 }
 
 document.addEventListener("DOMContentLoaded", () => {

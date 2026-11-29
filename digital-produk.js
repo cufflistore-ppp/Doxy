@@ -277,10 +277,7 @@ function payUrl(judul, harga) {
 
 function loadProdukDigital() {
   try {
-    if (localStorage.getItem("voxyy_digital_ver") !== DIGITAL_CATALOG_VER) {
-      localStorage.removeItem("voxyy_digital");
-      localStorage.setItem("voxyy_digital_ver", DIGITAL_CATALOG_VER);
-    }
+    localStorage.setItem("voxyy_digital_ver", DIGITAL_CATALOG_VER);
 
     const saved = localStorage.getItem("voxyy_digital");
 
@@ -312,6 +309,7 @@ function renderDigitalList() {
 
     return `
     <div class="paket-card">
+      <img src="${p.img || "logo.png"}" alt="${p.judul || "Produk"}" onerror="this.src='logo.png'" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px;">
       <span class="paket-label">${p.label || "DIGITAL"}</span>
       <h3>${p.judul}</h3>
       <p>${p.deskripsi || ""}</p>
@@ -344,7 +342,24 @@ function tambahProdukDigital(data) {
   renderDigitalList();
 }
 
-document.addEventListener("DOMContentLoaded", renderDigitalList);
+
+function loadPublicDigitalProducts() {
+  try {
+    if (typeof firebase === "undefined") return;
+    if (!firebase.apps.length && window.VoxyyOrders?.FIREBASE_CONFIG) firebase.initializeApp(window.VoxyyOrders.FIREBASE_CONFIG);
+    if (!firebase.apps.length) return;
+    firebase.database().ref("settings/products/digital").on("value", snap => {
+      const data = snap.val();
+      if (!Array.isArray(data)) return;
+      produkDigital.length = 0;
+      data.forEach(p => { if (p) produkDigital.push(p); });
+      localStorage.setItem("voxyy_produk_digital", JSON.stringify(produkDigital));
+      localStorage.setItem("voxyy_digital", JSON.stringify(produkDigital));
+      renderDigitalList();
+    }, err => console.error("Gagal memuat produk Digital:", err));
+  } catch (e) { console.error(e); }
+}
+document.addEventListener("DOMContentLoaded", () => { renderDigitalList(); loadPublicDigitalProducts(); });
 
 // Load produk digital dari localStorage (hasil edit admin)
 (function loadDigitalFromStorage() {
