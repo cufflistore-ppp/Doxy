@@ -303,116 +303,92 @@
     }
 
     async function loadOrderData() {
-      const paramsEarly = new URLSearchParams(window.location.search);
-      const paketEarly = (paramsEarly.get("paket") || "").trim();
-      if (paketEarly && !paramsEarly.get("kode")) {
-        const totalNum = parseInt(String(paramsEarly.get("total") || "0").replace(/[^\d]/g, ""), 10) || 0;
+      // Ambil data dari URL terlebih dahulu dan tampilkan tanpa menunggu Firebase.
+      const params = new URLSearchParams(window.location.search);
+      const paket = (params.get("paket") || "Pesanan DOXY JOKI").trim();
+      const totalRaw = params.get("total") || params.get("harga") || "";
+      const amountFromUrl = Number(String(totalRaw).replace(/[^0-9]/g, "")) || 0;
+      let kode = (params.get("kode") || "").trim();
+
+      // Jika halaman dibuka dari tombol produk Home, buat kode pesanan saat itu juga.
+      if (!kode || kode === "DJ-2026-0000") {
         const rand = Math.floor(1000 + Math.random() * 9000);
-        const timePart = String(Date.now()).slice(-3);
-        const kode = `DJ-2026-${rand}${timePart}`;
-        const isWebsite = /website/i.test(paketEarly);
-        const isDigitalProduct = !isWebsite && (window.location.pathname.includes("digital") || paramsEarly.get("digital") === "1" || /apk|script| akun |prem|netflix|spotify|canva|viu|digital/i.test(paketEarly));
-        
-        const order = {
+        kode = `DJ-${new Date().getFullYear()}-${Date.now().toString().slice(-5)}${rand}`;
+        const orderBaru = {
           kode,
           nama: "Customer",
           wa: "-",
-          catatan: paketEarly + " — bayar QRIS, konfirmasi via web panel",
-          total: "Rp " + totalNum.toLocaleString("id-ID"),
-          paket: paketEarly,
+          catatan: paket + " — bayar QRIS, konfirmasi via web panel",
+          total: formatRupiah(amountFromUrl),
+          paket,
           status: "Belum Bayar",
           waktu: new Date().toLocaleString("id-ID"),
           createdAt: Date.now(),
-          finalAmount: totalNum,
-          isWebsite: isWebsite,
-          isDigital: isDigitalProduct
+          finalAmount: amountFromUrl,
+          isWebsite: /website/i.test(paket),
+          isDigital: params.get("digital") === "1"
         };
+        currentOrder = orderBaru;
+        window.currentOrder = orderBaru;
+        // Simpan lokal secara sinkron agar tampilan dan fallback konfirmasi tidak kosong.
+        try {
+          const localOrders = JSON.parse(localStorage.getItem("voxyy_orders") || "[]");
+          localOrders.unshift(orderBaru);
+          localStorage.setItem("voxyy_orders", JSON.stringify(localOrders));
+          localStorage.setItem("doxyy_saved_kode", kode);
+        } catch (e) { console.error("Gagal menyimpan order lokal", e); }
+        // Simpan ke Firebase di latar belakang; jangan menahan tampilan pembayaran.
         if (window.VoxyyOrders && typeof window.VoxyyOrders.addOrder === "function") {
-          await window.VoxyyOrders.addOrder(order);
-        } else {
-          let orders = JSON.parse(localStorage.getItem("voxyy_orders") || "[]");
-          orders.unshift(order);
-          localStorage.setItem("voxyy_orders", JSON.stringify(orders));
+          Promise.resolve(window.VoxyyOrders.addOrder(orderBaru)).catch(e => console.error("Gagal menyimpan order ke server", e));
         }
-        if (kode) localStorage.setItem("doxyy_saved_kode", kode);
-        const extra = isDigitalProduct ? "&digital=1" : (isWebsite ? "&website=1" : "");
-        window.location.replace(`pembayaran.html?kode=${encodeURIComponent(kode)}&total=${encodeURIComponent(order.total)}${extra}`);
-        return;
       }
 
-      let orders = [];
-      if (window.VoxyyOrders && typeof window.VoxyyOrders.getOrders === "function") {
-        orders = await window.VoxyyOrders.getOrders();
-      } else {
-        orders = JSON.parse(localStorage.getItem("voxyy_orders") || "[]");
-      }
-      const params = new URLSearchParams(window.location.search);
-      const kodeParam = params.get("kode");
-
-      let order = null;
-      if (kodeParam) {
-        const targetKode = String(kodeParam).trim().toUpperCase();
-        order = orders.find(o => String(o.kode || "").trim().toUpperCase() === targetKode) || null;
-      }
-
-      // Jangan mengambil orders[0] jika kode tidak cocok karena bisa memakai
-      // nominal pesanan lain dan menyebabkan nominal pembayaran salah.
-      const queryTotalRaw = params.get("total") || params.get("harga") || "";
-      const queryAmount = Number(String(queryTotalRaw).replace(/[^0-9]/g, "")) || 0;
-
+      // Cari pesanan lama secara lokal terlebih dahulu. Query URL tetap menjadi fallback.
+      let order = currentOrder;
       if (!order) {
-        const generatedKode = "DJ-" + new Date().getFullYear() + "-" +
-          Date.now().toString().slice(-6) + Math.floor(10 + Math.random() * 90);
+        try {
+          const localOrders = JSON.parse(localStorage.getItem("voxyy_orders") || "[]");
+          order = localOrders.find(o => String(o.kode || "").toUpperCase() === kode.toUpperCase()) || null;
+        } catch (e) {}
+      }
+      if (!order) {
         order = {
-          kode: (!kodeParam || kodeParam === "DJ-2026-0000") ? generatedKode : kodeParam,
-          total: queryAmount > 0 ? ("Rp " + queryAmount.toLocaleString("id-ID")) : queryTotalRaw,
-          finalAmount: queryAmount,
-          paket: params.get("paket") || "Pesanan DOXY JOKI",
-          nama: "-",
+          kode,
+          paket,
+          total: amountFromUrl > 0 ? formatRupiah(amountFromUrl) : "",
+          finalAmount: amountFromUrl,
+          nama: "Customer",
           wa: "-",
           status: "Belum Bayar"
         };
       }
-      if (order && window.VoxyyOrders && typeof window.VoxyyOrders.addOrder === "function") {
-        await window.VoxyyOrders.addOrder(order);
-      }
 
-      if (params.get("website") === "1") {
-        order.isWebsite = true;
-        order.paket = order.paket || "Jasa Bikin Website";
-      }
-      if (params.get("digital") === "1" || /digital|apk|script| akun |prem|netflix|spotify|canva|viu/i.test(order.paket || "")) {
-        order.isDigital = true;
+      const savedAmount = Number(order.finalAmount || order.harga || order.nominal || 0);
+      const orderTextAmount = Number(String(order.total || "").replace(/[^0-9]/g, "")) || 0;
+      const totalNum = savedAmount || orderTextAmount || amountFromUrl;
+      order.kode = kode;
+      if (totalNum > 0) {
+        order.finalAmount = totalNum;
+        order.total = formatRupiah(totalNum);
       }
       currentOrder = order;
       window.currentOrder = order;
 
-      document.getElementById("kodeOrder").textContent = order.kode;
+      const kodeEl = document.getElementById("kodeOrder");
+      const totalEl = document.getElementById("totalBayar");
+      if (kodeEl) kodeEl.textContent = kode;
+      if (totalEl) totalEl.textContent = totalNum > 0 ? formatRupiah(totalNum) : "Nominal tidak ditemukan";
+
+      const h2 = document.querySelector(".pay-card h2");
+      if (h2 && order.paket) h2.textContent = "Bayar " + order.paket;
       const formatText = order.formatJoki || order.catatan || order.detail || "-";
       if (formatText && formatText !== "-") {
-        document.getElementById("formatOrderText").textContent = formatText;
-        document.getElementById("formatOrderBox").style.display = "block";
+        const formatEl = document.getElementById("formatOrderText");
+        const formatBox = document.getElementById("formatOrderBox");
+        if (formatEl) formatEl.textContent = formatText;
+        if (formatBox) formatBox.style.display = "block";
       }
-      if (order.kode && order.status !== "Sukses" && order.status !== "SELESAI") {
-        localStorage.setItem("doxyy_saved_kode", order.kode);
-      }
-      const h2 = document.querySelector(".pay-card h2");
-      if (h2 && order.paket) {
-        h2.textContent = "Bayar " + order.paket;
-      }
-
-      const savedAmount = Number(order.finalAmount || order.harga || order.nominal || 0);
-      const orderTextAmount = Number(String(order.total || "").replace(/[^0-9]/g, "")) || 0;
-      const queryAmountFallback = Number(String(params.get("total") || params.get("harga") || "").replace(/[^0-9]/g, "")) || 0;
-      const totalNum = savedAmount > 0 ? savedAmount : (orderTextAmount > 0 ? orderTextAmount : queryAmountFallback);
-
-      if (totalNum > 0) {
-        currentOrder.finalAmount = totalNum;
-        currentOrder.total = formatRupiah(totalNum);
-      }
-      document.getElementById("totalBayar").textContent = totalNum > 0
-        ? formatRupiah(totalNum)
-        : "Nominal tidak ditemukan";
+      try { localStorage.setItem("doxyy_saved_kode", kode); } catch (e) {}
     }
 
     async function konfirmasiPembayaran() {
