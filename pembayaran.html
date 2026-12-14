@@ -326,7 +326,9 @@
           createdAt: Date.now(),
           finalAmount: amountFromUrl,
           isWebsite: /website/i.test(paket),
-          isDigital: params.get("digital") === "1"
+          isDigital: params.get("digital") === "1",
+          isHomeProduct: params.get("source") === "home",
+          source: params.get("source") || "joki"
         };
         currentOrder = orderBaru;
         window.currentOrder = orderBaru;
@@ -339,7 +341,7 @@
         } catch (e) { console.error("Gagal menyimpan order lokal", e); }
         // Simpan ke Firebase di latar belakang; jangan menahan tampilan pembayaran.
         if (window.VoxyyOrders && typeof window.VoxyyOrders.addOrder === "function") {
-          Promise.resolve(window.VoxyyOrders.addOrder(orderBaru)).catch(e => console.error("Gagal menyimpan order ke server", e));
+          window._orderSavePromise = Promise.resolve(window.VoxyyOrders.addOrder(orderBaru)).catch(e => { console.error("Gagal menyimpan order ke server", e); return null; });
         }
       }
 
@@ -415,20 +417,41 @@
       };
 
       try {
+        // Pastikan data pesanan awal selesai dibuat sebelum bukti pembayaran diperbarui.
+        if (window._orderSavePromise) await window._orderSavePromise;
         if (window.VoxyyOrders && typeof window.VoxyyOrders.updateOrderByKode === "function") {
-          await window.VoxyyOrders.updateOrderByKode(order.kode, updateData);
+          const saveResult = await window.VoxyyOrders.updateOrderByKode(order.kode, updateData);
+          if (!saveResult || !saveResult.ok) throw new Error("Bukti pembayaran gagal disimpan.");
+          if (order.isHomeProduct && saveResult.mode !== "global") {
+            throw new Error("Bukti belum tersimpan ke database online. Coba lagi agar masuk ke Panel Admin.");
+          }
         } else {
           const orders = JSON.parse(localStorage.getItem("voxyy_orders") || "[]");
           const idx = orders.findIndex(o => o.kode === order.kode);
           if (idx < 0) throw new Error("Pesanan tidak ditemukan di penyimpanan browser.");
           orders[idx] = { ...orders[idx], ...updateData };
           localStorage.setItem("voxyy_orders", JSON.stringify(orders));
+          if (order.isHomeProduct) throw new Error("Database online tidak tersedia. Bukti belum dapat dikirim ke Panel Admin.");
         }
-        document.getElementById("statusBox").innerHTML = '<i class="fa-solid fa-check"></i> <b>Bukti pembayaran berhasil dikirim!</b><br>Pesanan masuk ke antrian dan panel admin.';
+        document.getElementById("statusBox").innerHTML = order.isHomeProduct
+          ? '<i class="fa-solid fa-check"></i> <b>Bukti pembayaran berhasil dikirim ke Panel Admin!</b><br>Mengarahkan ke WhatsApp admin.'
+          : '<i class="fa-solid fa-check"></i> <b>Bukti pembayaran berhasil dikirim!</b><br>Pesanan masuk ke antrian dan panel admin.';
         document.getElementById("statusBox").classList.add("show");
         btn.innerHTML = '<i class="fa-solid fa-check"></i> Berhasil dikonfirmasi';
         setTimeout(() => {
-          window.location.href = `antrian.html?kode=${encodeURIComponent(order.kode)}`;
+          if (order.isHomeProduct) {
+            const adminWA = "6287763211140";
+            const message = encodeURIComponent(
+              `Halo Admin DOXY JOKI, saya sudah membayar produk Home.\n\n` +
+              `Kode Pesanan: ${order.kode}\n` +
+              `Produk: ${order.paket || "-"}\n` +
+              `Total: ${order.total || formatRupiah(order.finalAmount || 0)}\n\n` +
+              `Bukti transfer sudah saya upload melalui website dan tersimpan di Panel Admin. Mohon dicek dan diproses. Terima kasih.`
+            );
+            window.location.href = `https://wa.me/${adminWA}?text=${message}`;
+          } else {
+            window.location.href = `antrian.html?kode=${encodeURIComponent(order.kode)}`;
+          }
         }, 900);
       } catch (e) {
         console.error("Gagal menyimpan konfirmasi pembayaran:", e);
