@@ -351,21 +351,30 @@
 
       let order = null;
       if (kodeParam) {
-        order = orders.find(o => o.kode === kodeParam) || null;
-      }
-      if (!order && orders.length > 0) {
-        order = orders[0];
+        const targetKode = String(kodeParam).trim().toUpperCase();
+        order = orders.find(o => String(o.kode || "").trim().toUpperCase() === targetKode) || null;
       }
 
+      // Jangan mengambil orders[0] jika kode tidak cocok karena bisa memakai
+      // nominal pesanan lain dan menyebabkan nominal pembayaran salah.
+      const queryTotalRaw = params.get("total") || params.get("harga") || "";
+      const queryAmount = Number(String(queryTotalRaw).replace(/[^0-9]/g, "")) || 0;
+
       if (!order) {
-        const total = params.get("total") || "Rp 5.000";
+        const generatedKode = "DJ-" + new Date().getFullYear() + "-" +
+          Date.now().toString().slice(-6) + Math.floor(10 + Math.random() * 90);
         order = {
-          kode: kodeParam || "DJ-2026-0000",
-          total: total,
+          kode: (!kodeParam || kodeParam === "DJ-2026-0000") ? generatedKode : kodeParam,
+          total: queryAmount > 0 ? ("Rp " + queryAmount.toLocaleString("id-ID")) : queryTotalRaw,
+          finalAmount: queryAmount,
+          paket: params.get("paket") || "Pesanan DOXY JOKI",
           nama: "-",
           wa: "-",
           status: "Belum Bayar"
         };
+      }
+      if (order && window.VoxyyOrders && typeof window.VoxyyOrders.addOrder === "function") {
+        await window.VoxyyOrders.addOrder(order);
       }
 
       if (params.get("website") === "1") {
@@ -392,11 +401,18 @@
         h2.textContent = "Bayar " + order.paket;
       }
 
-      const totalNum = order.finalAmount
-        || Number(String(order.total).replace(/[^\d]/g, ""))
-        || 0;
+      const savedAmount = Number(order.finalAmount || order.harga || order.nominal || 0);
+      const orderTextAmount = Number(String(order.total || "").replace(/[^0-9]/g, "")) || 0;
+      const queryAmountFallback = Number(String(params.get("total") || params.get("harga") || "").replace(/[^0-9]/g, "")) || 0;
+      const totalNum = savedAmount > 0 ? savedAmount : (orderTextAmount > 0 ? orderTextAmount : queryAmountFallback);
 
-      document.getElementById("totalBayar").textContent = formatRupiah(totalNum);
+      if (totalNum > 0) {
+        currentOrder.finalAmount = totalNum;
+        currentOrder.total = formatRupiah(totalNum);
+      }
+      document.getElementById("totalBayar").textContent = totalNum > 0
+        ? formatRupiah(totalNum)
+        : "Nominal tidak ditemukan";
     }
 
     async function konfirmasiPembayaran() {

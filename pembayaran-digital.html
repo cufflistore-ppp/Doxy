@@ -275,23 +275,42 @@
 
       let order = null;
       if (kodeParam) {
-        order = orders.find(o => o.kode === kodeParam) || null;
+        const targetKode = String(kodeParam).trim().toUpperCase();
+        order = orders.find(o => String(o.kode || "").trim().toUpperCase() === targetKode) || null;
       }
 
+      const queryTotalRaw = params.get("total") || params.get("harga") || "";
+      const queryAmount = Number(String(queryTotalRaw).replace(/[^0-9]/g, "")) || 0;
       if (!order) {
-        const total = params.get("total") || "Rp 10.000";
+        const generatedKode = "DJ-DIGITAL-" + Date.now().toString().slice(-6) +
+          Math.floor(10 + Math.random() * 90);
         order = {
-          kode: kodeParam || "DJ-DIGITAL-0001",
-          total: total,
+          kode: (!kodeParam || kodeParam === "DJ-2026-0000" || kodeParam === "DJ-DIGITAL-0001") ? generatedKode : kodeParam,
+          total: queryAmount > 0 ? ("Rp " + queryAmount.toLocaleString("id-ID")) : queryTotalRaw,
+          finalAmount: queryAmount,
           paket: paketParam,
           nama: "Customer",
           status: "Belum Bayar"
         };
       }
 
+      if (order && window.VoxyyOrders && typeof window.VoxyyOrders.addOrder === "function") {
+        await window.VoxyyOrders.addOrder(order);
+      }
+
+      const savedAmount = Number(order.finalAmount || order.harga || order.nominal || 0);
+      const orderTextAmount = Number(String(order.total || "").replace(/[^0-9]/g, "")) || 0;
+      const totalNum = savedAmount > 0 ? savedAmount : (orderTextAmount > 0 ? orderTextAmount : queryAmount);
+      if (totalNum > 0) {
+        order.finalAmount = totalNum;
+        order.total = formatRupiah(totalNum);
+      }
+
       currentOrder = order;
       document.getElementById("kodeOrder").textContent = order.kode;
-      document.getElementById("totalBayar").textContent = formatRupiah(order.finalAmount || Number(String(order.total).replace(/[^\d]/g, "")) || 0);
+      document.getElementById("totalBayar").textContent = totalNum > 0
+        ? formatRupiah(totalNum)
+        : "Nominal tidak ditemukan";
     }
 
     async function konfirmasiPembayaranDigital() {
