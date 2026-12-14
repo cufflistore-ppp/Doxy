@@ -1,5 +1,5 @@
 /* Admin Panel - Doxy Joki */
-const ADMIN_WA = "6285190843300";
+const ADMIN_WA = "6287763211140";
 const MAINTENANCE_KEY = "voxyy_maintenance";
 const PRODUK_HOME_KEY = "voxyy_produk";
 const PRODUK_DIGITAL_KEY = "voxyy_produk_digital";

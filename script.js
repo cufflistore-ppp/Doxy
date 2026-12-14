@@ -206,7 +206,7 @@ async function kirimLaporan() {
   }
 
   // Langsung buka WhatsApp admin dengan isi laporan
-  const adminWA = "6285190843300";
+  const adminWA = "6287763211140";
   const pesan =
     `*LAPORAN TRANSAKSI - DOXY JOKI*\n\n` +
     `Nomor Pesanan: ${noPesanan}\n` +
@@ -273,7 +273,7 @@ window.showNiceAlert = function(msg) {
 
 
 /* ========== MAINTENANCE MODE ========== */
-const DOXY_ADMIN_WA = "6285190843300";
+const DOXY_ADMIN_WA = "6287763211140";
 const MAINT_KEY = "voxyy_maintenance";
 let _maintListening = false;
 let _maintCurrent = null; // null | true | false
