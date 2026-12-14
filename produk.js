@@ -87,15 +87,28 @@ function renderProduk() {
   } catch (e) {}
 
   grid.innerHTML = produk.map(p => {
-    const href = "pembayaran-digital.html?paket=" + encodeURIComponent(p.judul) + "&total=" + encodeURIComponent(String(p.harga));
+    // Harga produk Home diteruskan sebagai angka murni ke halaman pembayaran utama.
+    // Jangan arahkan ke pembayaran-digital.html karena alur kode order utama ada di pembayaran.html.
+    const hargaProduk = Number(String(p.harga ?? 0).replace(/[^0-9]/g, "")) || 0;
+    const namaProduk = String(p.judul || "Produk Home").trim();
+    const params = new URLSearchParams({
+      paket: namaProduk,
+      total: String(hargaProduk),
+      digital: "1",
+      source: "home"
+    });
+    const href = "pembayaran.html?" + params.toString();
+    const tombol = hargaProduk > 0
+      ? `<a href="${href}" class="btn">Bayar Sekarang</a>`
+      : `<span class="btn" style="opacity:.55;cursor:not-allowed;">Harga belum tersedia</span>`;
     return `
     <div class="produk-card">
       <img src="${p.img || "logo.png"}" alt="${p.judul}" onerror="this.src='logo.png'">
       <div class="produk-info">
         <small style="color:#0d47a1;font-size:10px;">${p.status || "TERSEDIA"}</small>
         <h4>${p.judul}</h4>
-        <div class="harga">${formatRpProduk(p.harga)}</div>
-        <a href="${href}" class="btn">Bayar Sekarang</a>
+        <div class="harga">${formatRpProduk(hargaProduk)}</div>
+        ${tombol}
       </div>
     </div>`;
   }).join("");
