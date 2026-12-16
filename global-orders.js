@@ -175,7 +175,7 @@ async function getOrders() {
   if (!isGlobalConfigured()) return local;
   initFirebase();
   if (!_db) return local;
-  if (_lastOrders.length) return mergeOrders(_lastOrders, local);
+  if (_lastOrders.length) return _lastOrders.map(normalizeOrderFields);
   try {
     const snap = await _db.ref("orders").once("value");
     const val = snap.val() || {};
@@ -188,9 +188,9 @@ async function getOrders() {
       (a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)
     );
     _lastOrders = list;
-    const merged = mergeOrders(list, local);
-    setLocalOrders(merged.map(stripMeta));
-    return merged;
+    // Saat Firebase aktif, database menjadi sumber data utama untuk semua perangkat.
+    setLocalOrders(list.map(stripMeta));
+    return list;
   } catch (e) {
     return local;
   }
@@ -235,14 +235,10 @@ async function updateOrderByKode(kode, patch) {
   if (!_db) return { ok: li >= 0, mode: "local" };
   try {
     const ref = _db.ref("orders/" + kodeKey(kode));
-    // Order sudah diketahui dari kode; jangan baca seluruh node dulu.
-    // update() cukup satu request jaringan, jauh lebih cepat daripada once()+update().
-    if (li >= 0) {
-      await ref.update(patch);
-    } else {
-      // Fallback satu request jika order belum ada di cache lokal.
-      await ref.set(stripMeta({ kode, createdAt: Date.now(), ...patch }));
-    }
+    // Selalu gunakan update(), termasuk ketika cache perangkat ini kosong.
+    // Firebase hanya mengubah field yang diminta dan mempertahankan format,
+    // nama, WhatsApp, bukti transfer, serta field lain pada order yang sudah ada.
+    await ref.update(patch);
     return { ok: true, mode: "global" };
   } catch (e) {
     return { ok: li >= 0, mode: "local", error: String(e) };

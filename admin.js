@@ -124,7 +124,14 @@ async function loadOrders() {
     console.warn("Gagal memuat dari VoxyyOrders:", e);
   }
 
-  if (!orders || orders.length === 0) {
+  const firebaseOrdersActive =
+    window.VoxyyOrders &&
+    typeof window.VoxyyOrders.isGlobalConfigured === "function" &&
+    window.VoxyyOrders.isGlobalConfigured();
+
+  // Fallback local hanya untuk mode offline. Dalam mode Firebase,
+  // semua perangkat harus menampilkan sumber data yang sama.
+  if ((!orders || orders.length === 0) && !firebaseOrdersActive) {
     try {
       orders = JSON.parse(localStorage.getItem("voxyy_orders") || "[]");
     } catch (e) {
@@ -162,7 +169,7 @@ async function loadOrders() {
             : "#440000";
 
         const kodeSafe = String(o.kode || "").replace(/'/g, "\\'");
-        const formatVal = o.formatJoki || o.format || o.catatan || o.detail || o.deskripsi || "-";
+        const formatVal = o.formatJoki || o.format || o.format_joki || o.detailJoki || o.detail_joki || o.catatan || o.detail || o.deskripsi || o.pesan || "-";
         const buktiVal =
           o.buktiTF || o.buktiTf || o.bukti || o.buktiTransfer || o.paymentProof || o.image || o.foto || "";
 
@@ -328,7 +335,11 @@ async function ubahStatusByKode(kode, status) {
       localStorage.setItem("voxyy_orders", JSON.stringify(orders));
     }
     if (window.VoxyyOrders && typeof window.VoxyyOrders.updateOrderByKode === "function") {
-      await window.VoxyyOrders.updateOrderByKode(kode, { status });
+      const result = await window.VoxyyOrders.updateOrderByKode(kode, { status });
+      if (window.VoxyyOrders.isGlobalConfigured && window.VoxyyOrders.isGlobalConfigured() &&
+          (!result || !result.ok || result.mode !== "global")) {
+        throw new Error("Status belum tersimpan ke Firebase. Periksa koneksi dan Rules.");
+      }
     }
   } catch (e) {
     console.error(e);
