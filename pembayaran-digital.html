@@ -251,7 +251,8 @@
         };
 
         if (window.VoxyyOrders && typeof window.VoxyyOrders.addOrder === "function") {
-          await window.VoxyyOrders.addOrder(order);
+          // Simpan lokal seketika; sinkron Firebase berjalan tanpa menahan perpindahan halaman.
+          window.VoxyyOrders.addOrder(order).catch(err => console.warn("Sinkron order:", err));
         } else {
           let orders = JSON.parse(localStorage.getItem("voxyy_orders") || "[]");
           orders.unshift(order);
@@ -292,10 +293,6 @@
           nama: "Customer",
           status: "Belum Bayar"
         };
-      }
-
-      if (order && window.VoxyyOrders && typeof window.VoxyyOrders.addOrder === "function") {
-        await window.VoxyyOrders.addOrder(order);
       }
 
       const savedAmount = Number(order.finalAmount || order.harga || order.nominal || 0);

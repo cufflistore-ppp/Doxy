@@ -162,7 +162,9 @@ async function buatPesanan() {
 
   // Simpan ke global (jika setup) + localStorage
   if (window.VoxyyOrders && typeof window.VoxyyOrders.addOrder === "function") {
-    await window.VoxyyOrders.addOrder(order);
+    // addOrder menyimpan ke localStorage secara sinkron lalu mengirim ke Firebase.
+    // Jangan tahan proses checkout hanya karena jaringan Firebase lambat.
+    window.VoxyyOrders.addOrder(order).catch(err => console.warn("Sinkron order:", err));
   } else {
     let orders = JSON.parse(localStorage.getItem("voxyy_orders") || "[]");
     orders.unshift(order);

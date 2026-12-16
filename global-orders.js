@@ -222,15 +222,13 @@ async function updateOrderByKode(kode, patch) {
   if (!_db) return { ok: li >= 0, mode: "local" };
   try {
     const ref = _db.ref("orders/" + kodeKey(kode));
-    const snap = await ref.once("value");
-    if (!snap.exists()) {
-      const src =
-        li >= 0
-          ? { ...local[li], ...patch }
-          : { kode, createdAt: Date.now(), ...patch };
-      await ref.set(stripMeta(src));
-    } else {
+    // Order sudah diketahui dari kode; jangan baca seluruh node dulu.
+    // update() cukup satu request jaringan, jauh lebih cepat daripada once()+update().
+    if (li >= 0) {
       await ref.update(patch);
+    } else {
+      // Fallback satu request jika order belum ada di cache lokal.
+      await ref.set(stripMeta({ kode, createdAt: Date.now(), ...patch }));
     }
     return { ok: true, mode: "global" };
   } catch (e) {
