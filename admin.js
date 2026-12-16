@@ -162,7 +162,7 @@ async function loadOrders() {
             : "#440000";
 
         const kodeSafe = String(o.kode || "").replace(/'/g, "\\'");
-        const formatVal = o.formatJoki || o.catatan || "-";
+        const formatVal = o.formatJoki || o.format || o.catatan || o.detail || o.deskripsi || "-";
         const buktiVal =
           o.buktiTF || o.buktiTf || o.bukti || o.buktiTransfer || o.paymentProof || o.image || o.foto || "";
 
@@ -189,8 +189,8 @@ async function loadOrders() {
         </span>
       </div>
       <div style="font-size:13px;line-height:1.6;">
-        <i class="fa-solid fa-user"></i> <b>${escapeHtml(o.nama || "-")}</b><br>
-        <i class="fa-brands fa-whatsapp"></i> ${escapeHtml(o.wa || o.whatsapp || "-")}<br>
+        <i class="fa-solid fa-user"></i> <b>${escapeHtml(o.nama || o.customerName || o.name || "-")}</b><br>
+        <i class="fa-brands fa-whatsapp"></i> ${escapeHtml(o.wa || o.whatsapp || o.nomorWa || o.nomor || "-")}<br>
         <i class="fa-solid fa-money-bill"></i> ${escapeHtml(o.total || "-")}<br>
         <i class="fa-solid fa-box"></i> ${escapeHtml(o.paket || "Joki Kontak")}<br>
         

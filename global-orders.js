@@ -65,6 +65,18 @@ function setLocalOrders(orders) {
   } catch (e) {}
 }
 
+
+function normalizeOrderFields(order) {
+  if (!order || typeof order !== "object") return order;
+  const o = { ...order };
+  // Keep one canonical field for the joki form while accepting older field names.
+  o.nama = o.nama || o.customerName || o.name || "";
+  o.wa = o.wa || o.whatsapp || o.nomorWa || o.nomor || "";
+  o.formatJoki = o.formatJoki || o.format || o.catatan || o.detail || o.deskripsi || "";
+  o.catatan = o.catatan || o.formatJoki || "";
+  return o;
+}
+
 function stripMeta(order) {
   if (!order || typeof order !== "object") return order;
   const copy = { ...order };
@@ -124,7 +136,7 @@ function initFirebase() {
       (snap) => {
         const val = snap.val() || {};
         const list = Object.keys(val).map((k) => ({
-          ...val[k],
+          ...normalizeOrderFields(val[k]),
           _id: k,
           kode: val[k].kode || k
         }));
@@ -168,7 +180,7 @@ async function getOrders() {
     const snap = await _db.ref("orders").once("value");
     const val = snap.val() || {};
     const list = Object.keys(val).map((k) => ({
-      ...val[k],
+      ...normalizeOrderFields(val[k]),
       _id: k,
       kode: val[k].kode || k
     }));
@@ -186,6 +198,7 @@ async function getOrders() {
 
 async function addOrder(order) {
   if (!order || !order.kode) return { ok: false };
+  order = normalizeOrderFields(order);
   if (!order.createdAt) order.createdAt = Date.now();
   const local = getLocalOrders();
   const t = String(order.kode).toUpperCase();
@@ -297,6 +310,7 @@ window.VoxyyOrders = {
   deleteOrderByIndex,
   deleteOrderByKode,
   findOrderByKodeInList,
+  normalizeOrderFields,
   getLocalOrders,
   setLocalOrders,
   onOrdersChange,
